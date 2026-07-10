@@ -52,14 +52,19 @@ docker compose up -d
 This starts Postgres 17 in a container using the credentials from `.env`. Data
 persists in a named volume across restarts.
 
-### 4. Set up the database schema
+### 4. Set up the database schema and seed data
 
 ```bash
 npm run db:migrate    # creates tables from prisma/schema.prisma
+npm run db:seed       # loads system categories + a demo user with ~6 months of data
 ```
 
 `prisma generate` runs automatically on `npm install` (via `postinstall`), so
 the typed client is always in sync.
+
+The seed creates a **demo user** (`clerkId: demo_user`) with realistic accounts,
+transactions, and budgets — used to build the dashboard against mock data before
+Plaid is wired up. Re-running the seed is safe (it upserts).
 
 ### 5. Run the app
 
@@ -79,6 +84,7 @@ the dashboard at `/dashboard`.
 | `npm run typecheck`   | Type-check without emitting (`tsc --noEmit`) |
 | `npm run lint`        | Run ESLint                                    |
 | `npm run db:migrate`  | Create and apply a migration (dev)           |
+| `npm run db:seed`     | Load system categories + demo data           |
 | `npm run db:studio`   | Open Prisma Studio to browse data            |
 | `npm run db:generate` | Regenerate the Prisma client                 |
 
