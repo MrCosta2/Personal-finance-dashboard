@@ -1,13 +1,17 @@
 import { UserButton } from "@clerk/nextjs";
 import { Sidebar } from "@/components/layout/sidebar";
+import { getCurrentUser } from "@/server/auth";
 
-// Access control lives in middleware.ts (this whole subtree is protected), so
-// the layout only handles chrome: sidebar, header, and the content slot.
-export default function DashboardLayout({
+// Guards the whole /dashboard subtree: getCurrentUser() redirects to sign-in
+// when there is no session (our resource-based auth check). It also syncs the
+// Clerk user into our database on first visit.
+export default async function DashboardLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  await getCurrentUser();
+
   return (
     <div className="flex h-svh">
       <Sidebar />

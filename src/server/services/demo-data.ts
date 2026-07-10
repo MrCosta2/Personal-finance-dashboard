@@ -1,4 +1,4 @@
-import type { PrismaClient } from "../../src/generated/prisma/client";
+import type { PrismaClient } from "../../generated/prisma/client";
 
 // Generates a realistic ~6 months of financial data for one user: a few
 // accounts, recurring bills, day-to-day spending, income, and budgets. Reused

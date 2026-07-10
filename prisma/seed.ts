@@ -1,7 +1,7 @@
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
 import { seedSystemCategories } from "./seed/categories";
-import { generateFinancialData } from "./seed/generate";
+import { generateFinancialData } from "../src/server/services/demo-data";
 
 // Fixed identity for the local demo user. In development we read the dashboard
 // against this user until Clerk-synced users get their own generated data

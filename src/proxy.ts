@@ -1,18 +1,13 @@
-import { clerkMiddleware, createRouteMatcher } from "@clerk/nextjs/server";
+import { clerkMiddleware } from "@clerk/nextjs/server";
 
-// Next.js 16 renamed the middleware file to `proxy.ts`. It still runs the same
-// edge middleware — here, Clerk's session handling plus our route protection.
+// Next.js 16 renamed the middleware file to `proxy.ts`. `clerkMiddleware()`
+// attaches the Clerk session to every request so `auth()` works downstream.
 //
-// Everything under /dashboard requires an authenticated user. The landing page
-// and the Clerk sign-in / sign-up routes stay public. Adding a new protected
-// area later is a one-line change to this matcher.
-const isProtectedRoute = createRouteMatcher(["/dashboard(.*)"]);
-
-export default clerkMiddleware(async (auth, req) => {
-  if (isProtectedRoute(req)) {
-    await auth.protect();
-  }
-});
+// Route protection is intentionally NOT done here. Clerk now recommends
+// resource-based checks — each page/layout that reads protected data calls
+// `getCurrentUser()` (see src/server/auth.ts), which redirects when there is no
+// session. Path-based matching can drift from how Next.js actually routes.
+export default clerkMiddleware();
 
 export const config = {
   matcher: [
