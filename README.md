@@ -1,36 +1,121 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Finance Dashboard
 
-## Getting Started
+Personal finance dashboard: connect accounts, track spending, set budgets, and
+see where your money goes. Built as a modern, production-shaped SaaS app.
 
-First, run the development server:
+## Stack
+
+- **Next.js 16** (App Router) + **React 19** + **TypeScript**
+- **Tailwind CSS v4** + **shadcn/ui** (Radix)
+- **Prisma 7** (driver adapters, no Rust engine) + **PostgreSQL**
+- **Clerk** for authentication
+- **Docker Compose** for the local database
+
+## Prerequisites
+
+- **Node.js 20+**
+- **Docker Desktop** — runs the local Postgres database
+  ([install](https://www.docker.com/products/docker-desktop/))
+- A **Clerk** account for auth keys ([dashboard.clerk.com](https://dashboard.clerk.com))
+
+## Getting started
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Then open `.env` and fill in your Clerk keys (from the Clerk dashboard → **API
+keys**):
+
+```
+NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=pk_test_...
+CLERK_SECRET_KEY=sk_test_...
+```
+
+The Postgres and `DATABASE_URL` values already match the Docker setup — no need
+to change them for local development.
+
+### 3. Start the database
+
+```bash
+docker compose up -d
+```
+
+This starts Postgres 17 in a container using the credentials from `.env`. Data
+persists in a named volume across restarts.
+
+### 4. Set up the database schema
+
+```bash
+npm run db:migrate    # creates tables from prisma/schema.prisma
+```
+
+`prisma generate` runs automatically on `npm install` (via `postinstall`), so
+the typed client is always in sync.
+
+### 5. Run the app
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000). Sign up, and you'll land on
+the dashboard at `/dashboard`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Available scripts
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Script                | What it does                                 |
+| --------------------- | -------------------------------------------- |
+| `npm run dev`         | Start the dev server                         |
+| `npm run build`       | Production build                             |
+| `npm run typecheck`   | Type-check without emitting (`tsc --noEmit`) |
+| `npm run lint`        | Run ESLint                                    |
+| `npm run db:migrate`  | Create and apply a migration (dev)           |
+| `npm run db:studio`   | Open Prisma Studio to browse data            |
+| `npm run db:generate` | Regenerate the Prisma client                 |
 
-## Learn More
+## Database management
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+docker compose up -d      # start Postgres
+docker compose down       # stop it (data is kept)
+docker compose down -v    # stop and wipe all data
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Project structure
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+src/
+├── app/
+│   ├── (auth)/            # sign-in / sign-up pages (Clerk)
+│   ├── dashboard/         # protected app (sidebar + pages)
+│   ├── layout.tsx         # root layout (ClerkProvider)
+│   └── page.tsx           # public landing page
+├── components/
+│   ├── ui/                # shadcn primitives
+│   └── layout/            # sidebar and app chrome
+├── lib/                   # shared helpers, navigation config
+├── server/
+│   └── db.ts              # Prisma client singleton
+├── generated/prisma/      # generated Prisma client (git-ignored)
+└── middleware.ts          # Clerk route protection
 
-## Deploy on Vercel
+prisma/schema.prisma       # database schema
+docker-compose.yml         # local Postgres
+```
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Architecture notes
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Auth** is delegated to Clerk. `src/middleware.ts` protects `/dashboard(.*)`;
+  a local `User` row (keyed by `clerkId`) mirrors the Clerk user so our tables
+  can hold clean foreign keys.
+- **Data access** goes through `src/server/db.ts` (a single Prisma client). Only
+  the server layer imports Prisma — UI components never touch it directly.
