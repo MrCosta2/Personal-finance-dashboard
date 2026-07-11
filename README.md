@@ -126,7 +126,7 @@ src/
 ├── server/
 │   └── db.ts              # Prisma client singleton
 ├── generated/prisma/      # generated Prisma client (git-ignored)
-└── middleware.ts          # Clerk route protection
+└── proxy.ts               # Clerk edge middleware (Next 16 naming)
 
 prisma/schema.prisma       # database schema
 docker-compose.yml         # local Postgres
@@ -139,3 +139,35 @@ docker-compose.yml         # local Postgres
   can hold clean foreign keys.
 - **Data access** goes through `src/server/db.ts` (a single Prisma client). Only
   the server layer imports Prisma — UI components never touch it directly.
+
+## Deployment (Vercel + managed Postgres)
+
+1. **Database** — create a serverless Postgres (e.g. [Neon](https://neon.tech)).
+   Use its **pooled** connection string as `DATABASE_URL` (serverless functions
+   open many short-lived connections; the pooler prevents exhausting them).
+
+2. **Vercel** — import the GitHub repo and set the build command to:
+
+   ```
+   npm run build:deploy
+   ```
+
+   This runs `prisma migrate deploy` (apply migrations) and `prisma db seed`
+   (system categories only — the demo user is skipped when `NODE_ENV=production`)
+   before building.
+
+3. **Environment variables** (Vercel → Settings → Environment Variables):
+
+   ```
+   DATABASE_URL=            # Neon pooled connection string
+   NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+   CLERK_SECRET_KEY=
+   PLAID_CLIENT_ID=
+   PLAID_SECRET=
+   PLAID_ENV=sandbox
+   APP_ENCRYPTION_KEY=      # same 32-byte hex key format as local
+   PLAID_WEBHOOK_URL=https://<your-domain>/api/webhooks/plaid
+   ```
+
+4. **After first deploy** — point Plaid's webhook (and, for real auth, Clerk's
+   production instance) at your deployed domain.

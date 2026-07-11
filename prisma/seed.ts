@@ -19,8 +19,17 @@ async function main() {
   const db = new PrismaClient({ adapter });
 
   try {
+    // System categories are reference data the app depends on (Plaid category
+    // mapping, budgets) — always seed them, in every environment.
     console.log("Seeding system categories...");
     await seedSystemCategories(db);
+
+    // The demo user and its generated data are for local development only. Never
+    // create them in production.
+    if (process.env.NODE_ENV === "production") {
+      console.log("Production environment — skipping demo data.");
+      return;
+    }
 
     console.log("Creating demo user...");
     const user = await db.user.upsert({
