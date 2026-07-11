@@ -44,8 +44,8 @@ next-env.d.ts
 # prisma generated client (regenerated via postinstall)
 /src/generated
 
-# claude code local settings
-.claude/settings.local.json
+# claude code (local settings, session data — never commit)
+.claude/
 
 /src/generated/prisma
 
