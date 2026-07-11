@@ -6,7 +6,12 @@ import {
   upsertPlaidTransaction,
   deletePlaidTransaction,
 } from "@/server/repositories/transaction-repository";
-import { updatePlaidCursor } from "@/server/repositories/plaid-repository";
+import {
+  updatePlaidCursor,
+  findByPlaidItemId,
+  findPlaidItemsByUser,
+  updateItemStatus,
+} from "@/server/repositories/plaid-repository";
 import type { PlaidItem } from "@/generated/prisma/client";
 
 // Plaid amounts are positive for money leaving the account; our convention is
@@ -91,4 +96,28 @@ async function syncTransactions(
 export async function syncPlaidItem(item: PlaidItem): Promise<void> {
   const localAccountId = await syncAccounts(item);
   await syncTransactions(item, localAccountId);
+}
+
+// Syncs one item, flipping its status to ACTIVE on success or ERROR on failure
+// (e.g. the connection needs re-auth). Never throws — callers sync many items.
+async function syncItemSafely(item: PlaidItem): Promise<void> {
+  try {
+    await syncPlaidItem(item);
+    if (item.status !== "ACTIVE") await updateItemStatus(item.id, "ACTIVE");
+  } catch (error) {
+    console.error(`Plaid sync failed for item ${item.id}`, error);
+    await updateItemStatus(item.id, "ERROR");
+  }
+}
+
+export async function syncAllUserItems(userId: string): Promise<void> {
+  const items = await findPlaidItemsByUser(userId);
+  for (const item of items) {
+    await syncItemSafely(item);
+  }
+}
+
+export async function syncItemByPlaidId(plaidItemId: string): Promise<void> {
+  const item = await findByPlaidItemId(plaidItemId);
+  if (item) await syncItemSafely(item);
 }
