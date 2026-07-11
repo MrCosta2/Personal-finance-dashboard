@@ -17,6 +17,7 @@ see where your money goes. Built as a modern, production-shaped SaaS app.
 - **Docker Desktop** — runs the local Postgres database
   ([install](https://www.docker.com/products/docker-desktop/))
 - A **Clerk** account for auth keys ([dashboard.clerk.com](https://dashboard.clerk.com))
+- A **Plaid** account for sandbox keys ([dashboard.plaid.com](https://dashboard.plaid.com/developers/keys)) — optional, only to connect real accounts
 
 ## Getting started
 
@@ -42,6 +43,18 @@ CLERK_SECRET_KEY=sk_test_...
 
 The Postgres and `DATABASE_URL` values already match the Docker setup — no need
 to change them for local development.
+
+To connect real (sandbox) accounts, also add your Plaid keys and an encryption
+key:
+
+```
+PLAID_CLIENT_ID=...
+PLAID_SECRET=...            # the Sandbox secret
+APP_ENCRYPTION_KEY=...      # node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+In Plaid Link's sandbox, log in with `user_good` / `pass_good` to import a test
+bank.
 
 ### 3. Start the database
 

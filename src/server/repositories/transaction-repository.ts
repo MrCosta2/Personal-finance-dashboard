@@ -69,6 +69,44 @@ export async function sumByCategoryInRange(
   }));
 }
 
+// --- Plaid sync ---
+
+/// Creates or updates a Plaid transaction, keyed by its Plaid id so re-syncs
+/// are idempotent.
+export function upsertPlaidTransaction(input: {
+  accountId: string;
+  plaidTransactionId: string;
+  amount: number;
+  name: string;
+  merchantName: string | null;
+  date: Date;
+  pending: boolean;
+  categoryId: string | null;
+}) {
+  const shared = {
+    amount: input.amount,
+    name: input.name,
+    merchantName: input.merchantName,
+    date: input.date,
+    pending: input.pending,
+    categoryId: input.categoryId,
+  };
+  return db.transaction.upsert({
+    where: { plaidTransactionId: input.plaidTransactionId },
+    update: shared,
+    create: {
+      ...shared,
+      accountId: input.accountId,
+      plaidTransactionId: input.plaidTransactionId,
+      isManual: false,
+    },
+  });
+}
+
+export function deletePlaidTransaction(plaidTransactionId: string) {
+  return db.transaction.deleteMany({ where: { plaidTransactionId } });
+}
+
 // --- Filtered listing (transactions page) ---
 
 export interface TransactionListFilters {
