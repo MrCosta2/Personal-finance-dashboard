@@ -1,4 +1,5 @@
 import { db } from "@/server/db";
+import type { Prisma } from "@/generated/prisma/client";
 
 // Data access for transactions. Amounts are signed (negative = expense).
 
@@ -37,4 +38,69 @@ export async function sumByUserInRange(
     _sum: { amount: true },
   });
   return Math.abs(result._sum.amount?.toNumber() ?? 0);
+}
+
+// --- Filtered listing (transactions page) ---
+
+export interface TransactionListFilters {
+  userId: string;
+  q?: string;
+  categoryId?: string;
+  accountId?: string;
+}
+
+// Builds the shared where-clause used by both the page query and its count, so
+// the two can never drift apart. Scoped to the user via the account relation.
+function buildListWhere({
+  userId,
+  q,
+  categoryId,
+  accountId,
+}: TransactionListFilters): Prisma.TransactionWhereInput {
+  return {
+    account: { userId, ...(accountId ? { id: accountId } : {}) },
+    ...(categoryId ? { categoryId } : {}),
+    ...(q
+      ? {
+          OR: [
+            { name: { contains: q, mode: "insensitive" } },
+            { merchantName: { contains: q, mode: "insensitive" } },
+          ],
+        }
+      : {}),
+  };
+}
+
+export function findPaginated(
+  filters: TransactionListFilters,
+  page: number,
+  pageSize: number,
+) {
+  return db.transaction.findMany({
+    where: buildListWhere(filters),
+    orderBy: [{ date: "desc" }, { createdAt: "desc" }],
+    skip: (page - 1) * pageSize,
+    take: pageSize,
+    include: { account: true, category: true },
+  });
+}
+
+export function countFiltered(filters: TransactionListFilters): Promise<number> {
+  return db.transaction.count({ where: buildListWhere(filters) });
+}
+
+/// Updates a transaction's category, but only if it belongs to the given user
+/// (enforced by the account relation in the where-clause). Returns whether a
+/// row was actually updated, so the caller can distinguish "not found / not
+/// yours" from success.
+export async function updateCategory(
+  userId: string,
+  transactionId: string,
+  categoryId: string | null,
+): Promise<boolean> {
+  const result = await db.transaction.updateMany({
+    where: { id: transactionId, account: { userId } },
+    data: { categoryId },
+  });
+  return result.count > 0;
 }
