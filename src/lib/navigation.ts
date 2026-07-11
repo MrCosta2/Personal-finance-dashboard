@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   ArrowLeftRight,
+  ChartColumnBig,
   PiggyBank,
   Wallet,
   Settings,
@@ -18,6 +19,7 @@ export interface NavItem {
 export const dashboardNav: NavItem[] = [
   { label: "Overview", href: "/dashboard", icon: LayoutDashboard },
   { label: "Transactions", href: "/dashboard/transactions", icon: ArrowLeftRight },
+  { label: "Analytics", href: "/dashboard/analytics", icon: ChartColumnBig },
   { label: "Budgets", href: "/dashboard/budgets", icon: PiggyBank },
   { label: "Accounts", href: "/dashboard/accounts", icon: Wallet },
   { label: "Settings", href: "/dashboard/settings", icon: Settings },

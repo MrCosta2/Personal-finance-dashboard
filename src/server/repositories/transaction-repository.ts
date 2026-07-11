@@ -40,6 +40,35 @@ export async function sumByUserInRange(
   return Math.abs(result._sum.amount?.toNumber() ?? 0);
 }
 
+export interface CategorySpending {
+  categoryId: string | null;
+  total: number;
+}
+
+/// Sums expenses grouped by category within [from, to), excluding transfers.
+/// Totals are returned as positive numbers.
+export async function sumByCategoryInRange(
+  userId: string,
+  from: Date,
+  to: Date,
+): Promise<CategorySpending[]> {
+  const grouped = await db.transaction.groupBy({
+    by: ["categoryId"],
+    where: {
+      account: { userId },
+      date: { gte: from, lt: to },
+      amount: { lt: 0 },
+      NOT: { category: { parentId: TRANSFERS_PARENT_ID } },
+    },
+    _sum: { amount: true },
+  });
+
+  return grouped.map((row) => ({
+    categoryId: row.categoryId,
+    total: Math.abs(row._sum.amount?.toNumber() ?? 0),
+  }));
+}
+
 // --- Filtered listing (transactions page) ---
 
 export interface TransactionListFilters {
