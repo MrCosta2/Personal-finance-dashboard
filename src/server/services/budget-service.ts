@@ -1,5 +1,6 @@
 import { findBudgetsByUser } from "@/server/repositories/budget-repository";
 import { sumByCategoryInRange } from "@/server/repositories/transaction-repository";
+import { computeBudgetProgress } from "@/lib/budget";
 import type { BudgetPeriod } from "@/generated/prisma/client";
 
 export interface BudgetProgress {
@@ -46,9 +47,7 @@ export async function getBudgetsWithProgress(userId: string): Promise<BudgetProg
       period: budget.period,
       limit,
       spent,
-      remaining: limit - spent,
-      percent: limit > 0 ? (spent / limit) * 100 : 0,
-      isOver: spent > limit,
+      ...computeBudgetProgress(limit, spent),
     };
   });
 }

@@ -3,15 +3,12 @@ import {
   sumByUserInRange,
 } from "@/server/repositories/transaction-repository";
 import { findSelectableCategories } from "@/server/repositories/category-repository";
+import { foldCategorySlices, type Slice } from "@/lib/analytics";
 
 const UNCATEGORIZED_COLOR = "#94a3b8";
 const MAX_CATEGORY_SLICES = 8;
 
-export interface CategorySlice {
-  name: string;
-  color: string;
-  total: number;
-}
+export type CategorySlice = Slice;
 
 export interface MonthlyPoint {
   month: string;
@@ -38,24 +35,16 @@ export async function getSpendingByCategory(userId: string): Promise<CategorySli
 
   const lookup = new Map(categories.map((c) => [c.id, c]));
 
-  const slices = grouped
-    .map((row) => {
-      const category = row.categoryId ? lookup.get(row.categoryId) : undefined;
-      return {
-        name: category?.name ?? "Uncategorized",
-        color: category?.color ?? UNCATEGORIZED_COLOR,
-        total: row.total,
-      };
-    })
-    .sort((a, b) => b.total - a.total);
+  const slices = grouped.map((row) => {
+    const category = row.categoryId ? lookup.get(row.categoryId) : undefined;
+    return {
+      name: category?.name ?? "Uncategorized",
+      color: category?.color ?? UNCATEGORIZED_COLOR,
+      total: row.total,
+    };
+  });
 
-  if (slices.length <= MAX_CATEGORY_SLICES) return slices;
-
-  const top = slices.slice(0, MAX_CATEGORY_SLICES);
-  const otherTotal = slices
-    .slice(MAX_CATEGORY_SLICES)
-    .reduce((sum, slice) => sum + slice.total, 0);
-  return [...top, { name: "Other", color: UNCATEGORIZED_COLOR, total: otherTotal }];
+  return foldCategorySlices(slices, MAX_CATEGORY_SLICES, UNCATEGORIZED_COLOR);
 }
 
 /// Spending vs income for the last `months` months, oldest first.

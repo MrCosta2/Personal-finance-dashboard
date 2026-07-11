@@ -83,6 +83,7 @@ the dashboard at `/dashboard`.
 | `npm run build`       | Production build                             |
 | `npm run typecheck`   | Type-check without emitting (`tsc --noEmit`) |
 | `npm run lint`        | Run ESLint                                    |
+| `npm run test`        | Run unit tests (Vitest)                       |
 | `npm run db:migrate`  | Create and apply a migration (dev)           |
 | `npm run db:seed`     | Load system categories + demo data           |
 | `npm run db:studio`   | Open Prisma Studio to browse data            |
